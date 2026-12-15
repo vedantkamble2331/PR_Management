@@ -197,6 +197,26 @@ export const mockApi: GuestlistApi = {
   },
 
   async register(input: RegisterInput): Promise<PassResult> {
+    // Same checks the server makes, so the demo rejects what production would.
+    if (input.consent !== true) {
+      throw new Error('We need your consent to add you to the guestlist.')
+    }
+    const cleanName = input.name.replace(/\s+/g, ' ').trim()
+    if (cleanName.length < 2) throw new Error('Please enter your full name.')
+    if (cleanName.length > 80) throw new Error('That name is too long.')
+    // \p{L} matches a letter in any script, so Tamil, Bengali and Arabic names
+    // pass while a name of only punctuation or digits does not.
+    if (!/\p{L}/u.test(cleanName)) {
+      throw new Error('Please enter your name in letters.')
+    }
+    if (/[<>]/.test(cleanName)) {
+      throw new Error('A name cannot contain < or >.')
+    }
+    const digits = input.phone.replace(/\D/g, '')
+    if (digits.length < 10 || digits.length > 15) {
+      throw new Error('Please enter a valid mobile number.')
+    }
+
     const event = store.getEvent(input.event)
     if (!event) throw new Error('This event does not exist.')
 

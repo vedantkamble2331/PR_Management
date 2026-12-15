@@ -2,7 +2,13 @@
 // (We avoid a heavy XLSX library to keep the bundle small and the dep tree clean.)
 
 function escapeCell(value: string | number | null | undefined): string {
-  const s = value == null ? '' : String(value)
+  let s = value == null ? '' : String(value)
+  // Excel and Sheets execute a cell that opens with = + - @ (or a leading tab
+  // or CR) as a formula. Guest names come from a public, unauthenticated form,
+  // so a guest could register as =HYPERLINK(...) and have it run when the admin
+  // opens the export. A leading apostrophe makes the cell literal text; it is
+  // the standard spreadsheet escape and is not shown by the reader.
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
   if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`
   return s
 }
