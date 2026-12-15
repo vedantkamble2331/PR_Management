@@ -331,18 +331,13 @@ function EventSpotlight({ event, onClose }: { event: PublicEventSummary; onClose
   const [opening, setOpening] = useState(false)
   const { data: full } = useQuery({ queryKey: ['event', event.event_id], queryFn: () => api.getEvent(event.event_id) })
 
-  // Landing traffic has no PR of its own, so the server hands out the next one in a
-  // global round-robin and we open that PR's link, exactly as if they had shared it.
-  const openGuestlistLink = async () => {
+  // Landing traffic has no PR of its own. The rotation that picks one now runs
+  // inside registration on the server, because a PR's code is also that PR's
+  // login credential: handing one to the browser let anyone harvest them.
+  const openGuestlistLink = () => {
     if (opening) return
     setOpening(true)
-    try {
-      const { pr_code } = await api.nextPrLink(event.event_id)
-      navigate(`/e/${event.event_id}/register?pr=${pr_code}`)
-    } catch {
-      // Never block entry on the rotation: let them register unattributed.
-      navigate(`/e/${event.event_id}/register`)
-    }
+    navigate(`/e/${event.event_id}/register`)
   }
 
   useEffect(() => {

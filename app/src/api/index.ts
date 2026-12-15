@@ -41,7 +41,6 @@ export interface GuestlistApi {
   register(input: RegisterInput): Promise<PassResult>
   getPass(token: string): Promise<PassResult>
   /** Landing page: hands out the next PR link in a global round-robin. */
-  nextPrLink(eventId: string): Promise<{ pr_code: string }>
 
   // Door
   doorLogin(eventId: string, password: string, door?: string): Promise<DoorLoginResult>

@@ -54,9 +54,6 @@ export const n8nApi: GuestlistApi = {
   register: (input: RegisterInput) => call<PassResult>('/gl-register', { method: 'POST', body: JSON.stringify(input) }),
   getPass: (token) => call<PassResult>(`/gl-pass?${q({ token })}`),
 
-  nextPrLink: (eventId) =>
-    call<{ pr_code: string }>('/gl-next-pr-link', { method: 'POST', body: JSON.stringify({ event: eventId }) }),
-
   doorLogin: (eventId, password, door = 'Main') =>
     call<DoorLoginResult>('/gl-door-login', { method: 'POST', body: JSON.stringify({ event: eventId, password, door }) }),
   checkinLookup: (token, session) =>

@@ -64,12 +64,6 @@ export const supabaseApi: GuestlistApi = {
   register: (input: RegisterInput) => rpc<PassResult>('gl_register', { p: input }),
   getPass: (token) => rpc<PassResult>('gl_get_pass', { p_token: token }),
 
-  nextPrLink: async (eventId) => {
-    const data = await rpc<{ pr_code: string; error?: string }>('gl_next_pr_link', { p_event: eventId })
-    if (data.error) throw new Error(data.error)
-    return { pr_code: data.pr_code }
-  },
-
   // Door
   doorLogin: async (eventId, password, door = 'Main') => {
     const data = await rpc<DoorLoginResult & { error?: string }>('gl_door_login', {
@@ -131,7 +125,14 @@ export const supabaseApi: GuestlistApi = {
   adminTrends: (session) => rpc<TrendsData>('gl_admin_trends', { p_session: session }),
 
   // PR portal
-  prLogin: (code) => rpc<PrLoginResult>('gl_pr_login', { p_code: code }),
+  // Returns its failures as data rather than raising, because a raised
+  // exception would roll back the login throttle's own counter. Turn it back
+  // into an error here so every caller sees one shape.
+  prLogin: async (code) => {
+    const data = await rpc<PrLoginResult & { error?: string }>('gl_pr_login', { p_code: code })
+    if (data.error) throw new Error(data.error)
+    return data
+  },
   prDashboard: (session) => rpc<PrDashboard>('gl_pr_dashboard', { p_session: session }),
   prGuests: (eventId, session) => rpc<PrGuestRow[]>('gl_pr_guests', { p_session: session, p_event: eventId }),
   prEarnings: (session) => rpc<PrEarningRow[]>('gl_pr_earnings', { p_session: session }),

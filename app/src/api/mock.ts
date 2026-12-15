@@ -46,6 +46,7 @@ import { groupSize } from './mock-data'
 
 /** Mock-only mirror of the gl_admin_login_throttle row. */
 const adminThrottle = { fails: 0, lockouts: 0, lockedUntil: 0 }
+const prThrottle = { fails: 0, lockouts: 0, lockedUntil: 0 }
 import { isValidStaffPassword } from '@/lib/password'
 
 /** Simulate network latency so loading states are exercised. */
@@ -199,9 +200,28 @@ export const mockApi: GuestlistApi = {
     const event = store.getEvent(input.event)
     if (!event) throw new Error('This event does not exist.')
 
-    const pr = store.getPr(input.pr)
-    // 'DIRECT' (no PR) is allowed; any other unknown code is rejected.
-    if (!pr && input.pr !== 'DIRECT') {
+    // A walk-in with no invite link is attributed here, in the same round-robin
+    // the server uses. This used to run in the browser via nextPrLink, which
+    // meant handing out a PR's code, and a code is that PR's login credential.
+    let prCode = input.pr
+    if (!prCode || prCode === 'DIRECT') {
+      const codes = store.prs
+        .filter((p) => p.active)
+        .map((p) => p.pr_code)
+        .sort()
+      if (codes.length > 0) {
+        const next = (store.prRotation.get(input.event) ?? 0) + 1
+        store.prRotation.set(input.event, next)
+        prCode = codes[(next - 1) % codes.length]
+        store.landingLeads.set(prCode, (store.landingLeads.get(prCode) ?? 0) + 1)
+      } else {
+        prCode = 'DIRECT'
+      }
+    }
+
+    const pr = store.getPr(prCode)
+    // 'DIRECT' (no active PR to attribute to) is allowed; an unknown code is not.
+    if (!pr && prCode !== 'DIRECT') {
       throw new Error('This invite link is invalid. Ask your PR for a new one.')
     }
 
@@ -269,21 +289,6 @@ export const mockApi: GuestlistApi = {
   },
 
   // ---- Door ----
-  async nextPrLink(eventId: string): Promise<{ pr_code: string }> {
-    const event = store.getEvent(eventId)
-    if (!event) throw new Error('We could not find that event.')
-    const codes = store.prs
-      .filter((p) => p.active)
-      .map((p) => p.pr_code)
-      .sort()
-    if (codes.length === 0) return delay({ pr_code: 'DIRECT' }, 120)
-    const next = (store.prRotation.get(eventId) ?? 0) + 1
-    store.prRotation.set(eventId, next)
-    const code = codes[(next - 1) % codes.length]
-    store.landingLeads.set(code, (store.landingLeads.get(code) ?? 0) + 1)
-    return delay({ pr_code: code }, 120)
-  },
-
   async doorLogin(eventId: string, password: string, door = 'Main'): Promise<DoorLoginResult> {
     const event = store.getEvent(eventId)
     if (!event) throw new Error('We could not find that event.')
@@ -709,9 +714,30 @@ export const mockApi: GuestlistApi = {
 
   // ---- PR portal ----
   async prLogin(code: string): Promise<PrLoginResult> {
+    // Mirrors the server throttle so the demo behaves like production.
+    if (prThrottle.lockedUntil > Date.now()) {
+      const wait = Math.ceil((prThrottle.lockedUntil - Date.now()) / 1000)
+      throw new Error(`Too many attempts. Try again in ${wait} seconds.`)
+    }
+
     const pr = store.getPr(code.trim().toUpperCase())
-    if (!pr) throw new Error('That PR code wasn’t found.')
-    if (!pr.active) throw new Error('This PR account is inactive. Contact the club.')
+    if (!pr || !pr.active) {
+      prThrottle.fails += 1
+      if (prThrottle.fails >= 5) {
+        const wait = Math.min(60 * 2 ** prThrottle.lockouts, 900)
+        prThrottle.fails = 0
+        prThrottle.lockouts += 1
+        prThrottle.lockedUntil = Date.now() + wait * 1000
+        throw new Error(`Too many attempts. Try again in ${wait} seconds.`)
+      }
+      // One message for unknown and inactive alike, so the response does not
+      // confirm which codes exist.
+      throw new Error('That PR code wasn’t found.')
+    }
+
+    prThrottle.fails = 0
+    prThrottle.lockouts = 0
+    prThrottle.lockedUntil = 0
     return delay({ token: createPrSession(pr.pr_code), pr_code: pr.pr_code, pr_name: pr.pr_name, club_name: store.settings.club_name })
   },
 
