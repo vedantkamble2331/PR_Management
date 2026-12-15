@@ -1,10 +1,16 @@
 // Date / time / countdown helpers shared across screens.
 
 export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString([], {
+  const d = new Date(iso)
+  // The year is shown only when it is not the current one. Without it, a date
+  // in another year reads as this year: an entry cutoff of 15 Dec 2027 showed
+  // as "Wed, Dec 15", which on a pass looks like it expires tonight.
+  const sameYear = d.getFullYear() === new Date().getFullYear()
+  return d.toLocaleString([], {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
     hour: '2-digit',
     minute: '2-digit',
   })
