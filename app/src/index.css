@@ -1,0 +1,303 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* React Bits "Heatwave", infrared preset, on one dark theme for the whole
+       site. The component's own five colours (#4a1424 wine, #b3302c red,
+       #ef7a35 orange, #ffcf75 gold, #fff4dc cream) are the palette: wine is the
+       room, cream is the type, and the hot hues are the brand. These are the
+       hero's values, so every page now matches it. HSL triplets throughout. */
+    --background: 342 40% 7%;
+    --surface: 342 28% 11%;
+    --surface-2: 350 18% 17%;
+    --border: 350 14% 26%;
+    --input: 350 16% 15%;
+    --ring: 22 90% 58%;
+
+    --foreground: 41 70% 95%;
+    --muted: 350 16% 18%;
+    --muted-foreground: 35 18% 68%;
+
+    --primary: 14 85% 55%;
+    --primary-foreground: 342 57% 10%;
+
+    --accent: 39 100% 68%;
+    --accent-foreground: 342 57% 10%;
+
+    --tertiary: 2 72% 56%;
+    --tertiary-foreground: 41 100% 96%;
+
+    --success: 150 52% 44%;
+    --danger: 2 80% 60%;
+    --warning: 36 95% 58%;
+
+    --radius: 16px;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    /* Embers in the corners of a dark room, the same hues as the hero's arcs. */
+    background-image:
+      radial-gradient(60% 42% at 50% 100%, hsl(var(--primary) / 0.16), transparent 72%),
+      radial-gradient(45% 35% at 100% 0%, hsl(var(--tertiary) / 0.12), transparent 70%),
+      radial-gradient(40% 32% at 0% 80%, hsl(var(--accent) / 0.08), transparent 70%);
+    background-attachment: fixed;
+    min-height: 100dvh;
+  }
+
+  /* Larger tap targets + no zoom-on-focus jank on iOS (16px inputs) */
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
+  }
+}
+
+@layer utilities {
+  /* Frosted panel: a translucent surface over the page's own glow, blurred, with
+     a hairline of light along the top edge where a real pane would catch it.
+     The colours are the theme's, so this stays in the Heatwave palette rather
+     than turning grey. Falls back to a solid surface where backdrop-filter is
+     unsupported, so text contrast never depends on the blur landing. */
+  .glass {
+    background-color: hsl(var(--surface) / 0.72);
+    border: 1px solid hsl(var(--border) / 0.7);
+    box-shadow:
+      inset 0 1px 0 0 hsl(var(--foreground) / 0.06),
+      0 1px 2px 0 hsl(0 0% 0% / 0.25);
+  }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .glass {
+      background-color: hsl(var(--surface) / 0.55);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      backdrop-filter: blur(14px) saturate(140%);
+    }
+  }
+
+  /* Scrolls, but draws no scrollbar. For a panel inside a dialog, where the
+     bar is visual noise over the artwork. Keyboard and wheel scrolling are
+     untouched; only the bar is hidden. */
+  .scroll-hidden {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scroll-hidden::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent;
+  }
+  /* Red through orange to gold: the hot end of the Heatwave ramp, for large
+     display headings on the dark room. The wine is held back for body type, so
+     nothing reads pink. */
+  .text-afterglow {
+    @apply bg-gradient-to-br from-[hsl(2_72%_58%)] via-[hsl(22_90%_60%)] to-[hsl(39_100%_70%)] bg-clip-text text-transparent;
+  }
+  /* For a heading sitting ON the hero's arcs, where a hot gradient disappears
+     into them: gold to cream reads as light over fire. */
+  .text-emberglow {
+    @apply bg-gradient-to-br from-[hsl(39_100%_72%)] via-[hsl(41_100%_88%)] to-[hsl(41_100%_96%)] bg-clip-text text-transparent;
+  }
+  .bg-grid {
+    background-image:
+      linear-gradient(hsl(var(--border) / 0.4) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / 0.4) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  /* Respect users who prefer reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+/* html5-qrcode injects its own chrome into the scanner container. Hide the
+   placeholder images / dashboard so we only ever show the live <video> (with our
+   own frame on top) or our clean fallback — never the library's grey overlay. */
+#door-reader img,
+#door-reader__dashboard {
+  display: none !important;
+}
+#door-reader video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+}
+
+/* --- Page entry cascade --------------------------------------------------
+   PageTransition tags each top-level block of a page and sets --rise-delay on
+   it, so a new page arrives top to bottom instead of all at once. The global
+   prefers-reduced-motion rule above already collapses this to an instant. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* "backwards", never "both": a held forwards fill keeps transform as an
+   identity matrix rather than none, and any transform on an ancestor makes
+   position:fixed descendants anchor to it instead of the viewport, which
+   throws the event spotlight down the page. PageTransition also strips this
+   class on animationend so nothing lingers. */
+.rise-in {
+  animation: rise-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--rise-delay, 0ms);
+}
+
+/* --- Floating field labels -----------------------------------------------
+   The label sits inside the control and lifts clear once the field is focused
+   or holds a value. :placeholder-shown is the "is it still empty" test, which
+   is why Input ships a blank placeholder by default. */
+.field-float {
+  position: relative;
+}
+.field-float > label {
+  position: absolute;
+  left: 0.875rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 400;
+  color: hsl(var(--muted-foreground));
+  pointer-events: none;
+  transition: top 0.16s ease, font-size 0.16s ease, color 0.16s ease;
+}
+.field-float:focus-within > label,
+.field-float:has(input:not(:placeholder-shown)) > label,
+.field-float:has(textarea:not(:placeholder-shown)) > label,
+.field-float:has(select) > label {
+  top: 0.95rem;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+.field-float:focus-within > label {
+  color: hsl(var(--primary));
+}
+.field-float input,
+.field-float textarea,
+.field-float select {
+  padding-top: 1.15rem;
+  padding-bottom: 0.15rem;
+}
+.field-float textarea {
+  padding-top: 1.4rem;
+}
+
+/* A resting floating label sits exactly where the placeholder would, so hold
+   the placeholder back until the label has lifted out of the way. */
+.field-float input::placeholder,
+.field-float textarea::placeholder {
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.field-float input:focus::placeholder,
+.field-float textarea:focus::placeholder {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------------------
+   Printing the night report to PDF.
+
+   "Download PDF" calls window.print(). Everything but #event-report is hidden,
+   and the report is recoloured for paper: the screen theme is a dark room, and
+   printing it would flood a page with ink and come out unreadable on most
+   printers, which drop backgrounds by default. The brand hues stay; only the
+   lightness flips. Because the charts are live SVG driven by these same
+   variables, they recolour with the rest.
+--------------------------------------------------------------------------- */
+@media print {
+  :root {
+    --background: 0 0% 100%;
+    --surface: 0 0% 100%;
+    --surface-2: 28 45% 95%;
+    --border: 24 20% 80%;
+    --foreground: 342 45% 12%;
+    --muted: 28 30% 94%;
+    --muted-foreground: 350 10% 38%;
+    --primary: 2 61% 44%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 22 85% 45%;
+    --tertiary: 39 88% 38%;
+  }
+
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    background-image: none !important;
+  }
+
+  /* Print the colours we asked for, not the browser's ink-saving guess. */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Hide the app around the report without unmounting it, so the charts keep
+     the width they were measured at. */
+  body * {
+    visibility: hidden;
+  }
+  #event-report,
+  #event-report * {
+    visibility: visible;
+  }
+  #event-report {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .no-print,
+  canvas {
+    display: none !important;
+  }
+
+  /* The frosted panels are a screen effect. On paper they would blur over a
+     blank page and only cost contrast, so the report prints on flat white. */
+  .glass {
+    background-color: #fff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Never split a band of the report across two sheets. */
+  .report-section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

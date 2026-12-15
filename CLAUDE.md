@@ -1,0 +1,1 @@
+Use different plug ins and connectors for developing the web app or native app. Focus on the security and compliance aspects more. Web designs should always be interactive and creative. Can use inspirations from three.js and react.bits websites. Database protection should be must using RLS rules.
