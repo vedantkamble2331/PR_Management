@@ -40,7 +40,7 @@
     Referrer-Policy        = "strict-origin-when-cross-origin"
     # camera is deliberately NOT restricted: the door scanner needs it.
     Permissions-Policy     = "geolocation=(), microphone=(), payment=()"
-    Content-Security-Policy = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'"
 
 # Hashed build assets are immutable; the HTML entry point must not be cached.
 [[headers]]

@@ -1,0 +1,7 @@
+# React Router SPA: serve index.html for any path the CDN has no file for.
+# Without this, Netlify 404s every route except /, including promoter share
+# links (/e/EVT001?pr=...) and any page a visitor refreshes.
+#
+# Lives here, not only in netlify.toml, so it is copied into dist/ by Vite and
+# therefore applies to a direct folder deploy as well as a repo-connected build.
+/*  /index.html  200
