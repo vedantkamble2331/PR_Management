@@ -68,6 +68,26 @@ export function buildEvents(now: number): GuestEvent[] {
       description: 'Our flagship Saturday night. Techno room + rooftop.',
       max_group: 8,
     },
+    {
+      // Always-open demo event. Its windows are a year wide so the whole
+      // journey (register -> pass -> door scan -> check in) can be walked
+      // through at any hour, which the two dated events above cannot promise:
+      // theirs are pinned to a 9 PM door time. Listed first because it is
+      // dated an hour earlier, and publicEvents sorts by date.
+      event_id: 'EVT003',
+      event_name: 'Open Decks',
+      venue: 'Lumière · Bandra, Mumbai',
+      date: iso(doors - HOUR),
+      reg_close: iso(now + 365 * DAY),
+      entry_close: iso(now + 365 * DAY),
+      door_pin: '9999',
+      status: 'open',
+      capacity: 400,
+      poster_url: '/posters/neon-afterdark.webp',
+      description:
+        'Always open, so the whole flow can be tried at any hour. Register, get a pass, then scan it on the door screen. The door and admin sign-in screens each show their own demo password.',
+      max_group: 10,
+    },
   ]
 }
 
