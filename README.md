@@ -6,6 +6,14 @@ and the club settles promoter payouts from what actually happened at the door.
 
 Four roles, four interfaces, one codebase.
 
+**Live demo: https://lumiere-guestlist.netlify.app**
+
+The demo runs entirely in the browser on sample data, so there is nothing to
+sign up for and nothing it can write to a real database. Start with **Open
+Decks**, the always-open event: register as a guest, then open the door screen
+and check the pass in. The promoter, door and admin sign-in screens each print
+their own demo password, so none is reproduced here.
+
 | Role | Does |
 |---|---|
 | **Guest** | Opens a promoter's link, registers a group, gets a QR pass |
