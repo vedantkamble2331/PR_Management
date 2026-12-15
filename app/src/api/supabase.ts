@@ -2,7 +2,7 @@
 // holds the anon/publishable key, and Row-Level Security denies all direct table
 // access, so the database itself enforces who can do what. Screens are unchanged.
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { announceSessionExpired, SESSION_EXPIRED_PREFIX } from '@/lib/sessionExpiry'
 import type { GuestlistApi } from './index'
 import type {
@@ -36,17 +36,28 @@ import type {
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-if (!url || !key) {
-  // Surface a clear message instead of a cryptic network error.
-  console.error('Supabase mode is on but VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are missing.')
+// Built lazily, on the first RPC. This module is imported unconditionally by
+// api/index.ts so that the backend can be chosen at runtime, which means a
+// client built at module load would run even in mock mode. createClient throws
+// on an empty URL, so with no Supabase env vars set, as on a mock-mode deploy,
+// that threw during import and took the whole app down to a blank page.
+let client: SupabaseClient | null = null
+
+function getClient(): SupabaseClient {
+  if (client) return client
+  if (!url || !key) {
+    throw new Error(
+      'This build is not configured for Supabase. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, or run with VITE_API_MODE=mock.',
+    )
+  }
+  client = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  return client
 }
 
-const supabase = createClient(url ?? '', key ?? '', {
-  auth: { persistSession: false, autoRefreshToken: false },
-})
-
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.rpc(fn, args)
+  const { data, error } = await getClient().rpc(fn, args)
   if (error) {
     // Only the database knows whether a token is still valid. Say so once, here,
     // so the shell can clear it and show the login screen rather than leaving

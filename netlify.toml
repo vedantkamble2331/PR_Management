@@ -1,0 +1,49 @@
+# Netlify build config.
+#
+# base/publish are set for the app living in app/ rather than the repo root.
+
+[build]
+  # With base set, Netlify runs the command inside app/ and resolves publish
+  # relative to that base, so publish is "dist" and not "app/dist".
+  base    = "app"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # package.json has no engines field, so pin this or Netlify picks its own.
+  NODE_VERSION = "22"
+
+  # The public demo runs entirely in the browser on sample data. Nothing is
+  # transmitted or stored, each visitor gets a clean dataset that resets on
+  # reload, and the login screens print their own demo credentials, so no
+  # password has to be published anywhere.
+  #
+  # To point the deploy at the real Supabase backend instead, set VITE_API_MODE
+  # to "supabase" and add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in
+  # Netlify's environment variables. Note that visitors would then be writing
+  # to the live database.
+  VITE_API_MODE = "mock"
+
+# This is a React Router SPA: without the catch-all, Netlify serves index.html
+# for / and 404s every other path, including the promoter share links
+# (/e/EVT001?pr=...) and any page a visitor refreshes.
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options        = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy        = "strict-origin-when-cross-origin"
+    # camera is deliberately NOT restricted: the door scanner needs it.
+    Permissions-Policy     = "geolocation=(), microphone=(), payment=()"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'"
+
+# Hashed build assets are immutable; the HTML entry point must not be cached.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
