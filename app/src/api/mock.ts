@@ -365,9 +365,29 @@ export const mockApi: GuestlistApi = {
     if (Date.now() > payload.x * 1000) {
       return delay({ outcome: 'expired', message: 'This pass has expired (past entry cutoff).' }, 200)
     }
-    const guest = store.getGuestByPassId(payload.p)
+    let guest = store.getGuestByPassId(payload.p)
     if (!guest) {
-      return delay({ outcome: 'not_found', message: 'Pass not on the guestlist.' }, 200)
+      // Mock mode has no shared backend: a registration lives in the localStorage of
+      // the device that made it. A pass issued on a guest's phone is therefore unknown
+      // to the door's own browser, and this used to read as "Pass not on the guestlist"
+      // for a perfectly good pass. The token is signed, was verified above, and carries
+      // the whole party, so adopt it here instead. A forged or tampered pass fails
+      // verifyTokenSignature and never reaches this line.
+      guest = {
+        pass_id: payload.p,
+        event_id: payload.e,
+        pr_code: payload.r,
+        name: payload.n,
+        phone: '',
+        group_size: payload.g,
+        breakdown: payload.b,
+        token,
+        checked_in: 0,
+        status: 'registered',
+        created_at: new Date().toISOString(),
+        last_checkin_at: null,
+      }
+      store.addGuest(guest)
     }
     const remaining = guest.group_size - guest.checked_in
     if (remaining <= 0) {
