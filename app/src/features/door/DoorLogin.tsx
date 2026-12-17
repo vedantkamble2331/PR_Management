@@ -11,11 +11,26 @@ import { feedbackReject, feedbackSuccess } from '@/lib/feedback'
 
 export function DoorLogin() {
   const navigate = useNavigate()
+  // The full list stays as it is: staff may need to pick any night.
   const demoEvents = useMemo(
     () => (API_MODE === 'mock' ? store.events.map((e) => ({ id: e.event_id, name: e.event_name })) : []),
     [],
   )
-  const [eventId, setEventId] = useState(demoEvents[0]?.id ?? 'EVT001')
+  // Only the default changes, to whichever night the landing page shows first:
+  // same filter and sort as publicEvents. Defaulting to store order put Neon
+  // Fridays here while the landing promoted Open Decks, so a pass registered
+  // from the landing failed the payload.e !== eventId check and came back as
+  // wrong_event, which the door renders as "Do not admit".
+  const defaultEventId = useMemo(() => {
+    if (API_MODE !== 'mock') return 'EVT001'
+    const now = Date.now()
+    const live = store.events
+      .filter((e) => e.status === 'open' && now < new Date(e.entry_close).getTime())
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date))
+    return live[0]?.event_id ?? store.events[0]?.event_id ?? 'EVT001'
+  }, [])
+  const [eventId, setEventId] = useState(defaultEventId)
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
