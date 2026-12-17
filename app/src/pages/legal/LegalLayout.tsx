@@ -61,12 +61,16 @@ export function LegalPage({
           </p>
         </motion.div>
 
-        {/* Review notice */}
+        {/* What this site is. A visitor reaching these pages from a portfolio link
+            needs to know the entity, address and emails below are not real before
+            they try to use them. */}
         <div className="mt-7 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm leading-relaxed text-warning">
-          <span className="font-semibold">Template for review.</span>{' '}
+          <span className="font-semibold">Demonstration project.</span>{' '}
           <span className="text-warning/90">
-            This document is a starting point and not legal advice. Replace every [bracketed placeholder]
-            and have it reviewed by a qualified lawyer before launch.
+            {LEGAL.brand} is a portfolio demo, not a real venue, and it holds no real guest data.
+            The policy below is an unreviewed template: the entity name, address and contact
+            addresses are placeholders, so please do not write to them. Nothing here is legal
+            advice, and a real club would have it reviewed by a qualified lawyer first.
           </span>
         </div>
 
