@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ScanLine } from 'lucide-react'
 import { Html5Qrcode } from 'html5-qrcode'
-import { api, API_MODE } from '@/api'
-import { store } from '@/api/store'
+import { api } from '@/api'
 import type { CheckinLookup } from '@/api/types'
-import { encodeToken } from '@/lib/token'
 import { DoorShell } from './DoorShell'
 import { useDoorSession } from './doorAuth'
 import { ResultSheet } from './ResultSheet'
@@ -19,29 +17,6 @@ export function Scanner() {
   const [cameraState, setCameraState] = useState<'idle' | 'running' | 'error'>('idle')
   const busyRef = useRef(false)
   const scannerRef = useRef<Html5Qrcode | null>(null)
-
-  // Demo tokens for the active event (mock only) so every result type is testable.
-  const demo = useMemo(() => {
-    if (!session || API_MODE !== 'mock') return null
-    const eid = session.event_id
-    const mine = store.guests.filter((g) => g.event_id === eid)
-    const other = store.guests.find((g) => g.event_id !== eid)
-    const valid = mine.find((g) => g.checked_in === 0) ?? mine[0]
-    const used = mine.find((g) => g.checked_in >= g.group_size)
-    const expiredTok = valid
-      ? encodeToken({ p: valid.pass_id, e: eid, r: valid.pr_code, g: valid.group_size, n: valid.name.split(' ')[0], x: Math.floor((Date.now() - 3600_000) / 1000), b: valid.breakdown })
-      : ''
-    const fakeTok = valid ? valid.token.replace(/.$/, valid.token.slice(-1) === 'x' ? 'y' : 'x') : ''
-    const notFoundTok = encodeToken({ p: `${eid}-999`, e: eid, r: 'RAHUL', g: 2, n: 'Ghost', x: Math.floor((Date.now() + 3600_000) / 1000), b: { couples: 1, stags: 0, ladies: 0 } })
-    return {
-      valid: valid?.token ?? '',
-      used: used?.token ?? '',
-      expired: expiredTok,
-      fake: fakeTok,
-      wrong: other?.token ?? '',
-      notFound: notFoundTok,
-    }
-  }, [session])
 
   const handleToken = async (token: string) => {
     if (!session || busyRef.current || !token) return
@@ -139,35 +114,6 @@ export function Scanner() {
             </div>
           )}
         </div>
-
-        {/* Simulate panel (mock only) */}
-        {demo && (
-          <div className="mt-6">
-            <p className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">
-              Test passes (demo)
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <SimButton tone="ok" onClick={() => handleToken(demo.valid)} disabled={!demo.valid}>
-                ✓ Valid pass
-              </SimButton>
-              <SimButton tone="warn" onClick={() => handleToken(demo.used)} disabled={!demo.used}>
-                • Already used
-              </SimButton>
-              <SimButton tone="bad" onClick={() => handleToken(demo.expired)}>
-                ✕ Expired
-              </SimButton>
-              <SimButton tone="bad" onClick={() => handleToken(demo.fake)}>
-                ✕ Fake / tampered
-              </SimButton>
-              <SimButton tone="bad" onClick={() => handleToken(demo.wrong)} disabled={!demo.wrong}>
-                ✕ Wrong event
-              </SimButton>
-              <SimButton tone="bad" onClick={() => handleToken(demo.notFound)}>
-                ✕ Not on list
-              </SimButton>
-            </div>
-          </div>
-        )}
       </div>
 
       <AnimatePresence>
@@ -183,33 +129,5 @@ export function Scanner() {
         )}
       </AnimatePresence>
     </DoorShell>
-  )
-}
-
-function SimButton({
-  children,
-  onClick,
-  disabled,
-  tone,
-}: {
-  children: React.ReactNode
-  onClick: () => void
-  disabled?: boolean
-  tone: 'ok' | 'warn' | 'bad'
-}) {
-  const tones = {
-    ok: 'border-success/40 text-success',
-    warn: 'border-warning/40 text-warning',
-    bad: 'border-danger/40 text-danger',
-  }
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`rounded-lg border bg-surface/60 py-2.5 text-sm font-medium transition active:scale-95 disabled:opacity-30 ${tones[tone]}`}
-    >
-      {children}
-    </button>
   )
 }
